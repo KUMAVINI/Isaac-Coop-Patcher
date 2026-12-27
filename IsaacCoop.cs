@@ -29,7 +29,7 @@ class IsaacCoop
         return data;
     }
 
-    static byte[] Fix(byte[] data)
+    static byte[] LegacyFix(byte[] data)
     {
         string lua = Encoding.UTF8.GetString(data);
         string original = lua.Replace(Header + Guard, Header);
@@ -81,11 +81,36 @@ class IsaacCoop
         if (!found && Directory.Exists(Path.Combine(Path.GetDirectoryName(exe), @"mods\coop_enhanced_3711103859")))
             throw new Exception("Co-op Enhanced 설치 상태를 확인하세요.");
         var game = Plan(exe, Enable, restore);
-        var lua = found ? Plan(mod, Fix, restore) : null;
-        bool changed = game != null || lua != null;
+        // Older releases patched the Workshop copy in place. Only restore it from a verified backup.
+        var legacy = Plan(mod, LegacyFix, true);
+        if (found && !restore) LegacyFix(File.ReadAllBytes(mod));
+        string dir = Path.Combine(Path.GetDirectoryName(exe), @"mods\isaac_coop_silver");
+        string entry = Path.Combine(dir, "main.lua");
+        bool installed = File.Exists(entry);
+        byte[] script;
+        using (var stream = typeof(IsaacCoop).Assembly.GetManifestResourceStream("silver.lua"))
+        using (var reader = new BinaryReader(stream))
+            script = reader.ReadBytes((int)stream.Length);
+        if (installed && !File.ReadAllBytes(entry).SequenceEqual(script))
+            throw new Exception("Isaac Coop Silver Room 파일이 변경되어 작업을 중단했습니다.");
+        if (!restore && found && File.Exists(Path.Combine(dir, "disable.it")))
+            throw new Exception("게임의 모드 메뉴에서 Isaac Coop Silver Room을 활성화하세요.");
+        bool changeScript = restore ? installed : found && !installed;
+        bool changed = game != null || changeScript || legacy != null;
         if (action == "check") return changed ? "패치 필요" : "적용 완료";
         if (!changed) return restore ? "복원할 백업이 없습니다." : "이미 전체 패치가 적용되었습니다.";
-        Write(mod, lua, restore);
+        if (changeScript && !restore)
+        {
+            Directory.CreateDirectory(dir);
+            using (var file = new FileStream(entry, FileMode.CreateNew, FileAccess.Write))
+                file.Write(script, 0, script.Length);
+        }
+        Write(mod, legacy, true);
+        if (changeScript && restore)
+        {
+            File.Delete(entry);
+            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+        }
         Write(exe, game, restore);
         return restore ? "백업을 복원했습니다." : "전체 패치를 적용했습니다.";
     }
@@ -106,4 +131,3 @@ class IsaacCoop
         }
     }
 }
-

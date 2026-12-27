@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
                                QLabel, QPushButton, QFileDialog, QMessageBox, QLineEdit)
 
 CORE = Path(__file__).with_name("core.exe")
+SILVER = Path("mods/isaac_coop_silver/main.lua")
 MOD = Path("mods/coop_enhanced_3711103859/CoopEnhanced/CoopTreasure/main.lua")
 
 
@@ -124,6 +125,8 @@ class Window(QWidget):
         if not exe:
             self.info.setText("Steam에서 아이작을 찾지 못했습니다.")
             return
+        self.restore.setEnabled((exe.parent / SILVER).is_file() or any(
+            Path(str(p) + ".isaaccoop.orig").is_file() for p in (exe, exe.parent / MOD)))
         try:
             state = core("check", exe)
         except OSError as err:
@@ -131,9 +134,12 @@ class Window(QWidget):
             return
         self.state.setText(state)
         self.apply.setEnabled(state == "패치 필요")
-        self.restore.setEnabled(any(Path(str(p)+".isaaccoop.orig").is_file() for p in (exe, exe.parent/MOD)))
-        self.info.setText("게임 종료 후 적용하세요. 변경 전 파일은 자동 백업됩니다." if self.apply.isEnabled()
-                          else "적용할 패치가 없습니다. 이 도구로 만든 백업만 복원할 수 있습니다.")
+        if self.apply.isEnabled():
+            self.info.setText("게임을 종료한 뒤 두 PC 모두 전체 패치를 적용하세요.")
+        elif (exe.parent / SILVER).is_file():
+            self.info.setText("양쪽 PC에서 Isaac Coop Silver Room 모드가 켜져 있는지 확인하세요.")
+        else:
+            self.info.setText("온라인 패치 적용 완료 · Co-op Enhanced 미설치")
 
     def execute(self, action):
         if action == "restore" and QMessageBox.question(self, "백업 복원", "패치 전 파일로 복원할까요?") != QMessageBox.Yes:

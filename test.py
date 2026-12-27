@@ -1,6 +1,6 @@
 ﻿import pathlib, shutil, sys, tempfile, subprocess
 from lupa.lua53 import LuaRuntime
-from gui import QApplication, Window, find_game
+from gui import QApplication, Window, find_game, SILVER
 app = QApplication([])
 
 src = pathlib.Path(sys.argv[1]).resolve()
@@ -47,32 +47,62 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not window.apply.isEnabled() and window.restore.isEnabled()
     patched = game.read_bytes()
     assert [i for i,(x,y) in enumerate(zip(data,patched)) if x!=y] == [5403096,5403097,5403101,5403102,5403106,5403107]
-    code = lua.read_text(encoding='utf-8-sig')
+    entry = root / SILVER
+    assert entry.read_bytes()==pathlib.Path("silver.lua").read_bytes()
+    assert lua.read_bytes()==original
+    lua.unlink()
+    lua.write_bytes(original)
+    window.refresh(game)
+    assert not window.apply.isEnabled() and entry.is_file()
     runtime = LuaRuntime()
-    runtime.compile(code)
-    start = code.index('function CoopTreasure.GetRoomTypeData')
-    lookup = code[start:code.index('\nend',start)+4]
     runtime.execute("""
-        CoopTreasure={RoomTypes={TreasureRoom={Type=4}, SilverRoom={Type=4, Function=function() return silver end}, BossRoom={Type=5}}}
-    """ + lookup + """
-        local normal=pairs
-        for _,first in ipairs({'TreasureRoom','SilverRoom'}) do
-            pairs=function(t) return next,{[first]=t[first]},nil end
-            silver=true
-            assert(CoopTreasure.GetRoomTypeData(4)=='SilverRoom')
-        end
-    
-        pairs=normal
-        silver=false
-        assert(CoopTreasure.GetRoomTypeData(4)=='TreasureRoom')
-        assert(CoopTreasure.GetRoomTypeData(5)=='BossRoom')
+        ModCallbacks={MC_POST_GAME_STARTED=1}
+        Isaac={DebugString=function() end}
+        function RegisterMod() return {AddCallback=function(_,_,cb) start=cb end} end
     """)
+    runtime.execute(entry.read_text())
+    runtime.execute("""
+        start()
+        local t={RoomTypes={SilverRoom={Type=4,Function=function() return silver end}},
+                 Enums={AssignmentTypes={Disabled=0}}}
+        CoopEnhanced={CoopTreasure=t}
+        t.GetRoomAssignment=function(room,getSingle) return mode,getSingle end
+        start()
+        local first=t.GetRoomAssignment
+        start()
+        assert(first==t.GetRoomAssignment)
+        for _,setting in ipairs({0,2}) do
+            mode=setting
+            silver=true
+            local a,b=t.GetRoomAssignment(4,true)
+            assert(a==0 and b==false)
+            assert(t.GetRoomAssignment(5,true)==mode)
+            silver=false
+            local c,d=t.GetRoomAssignment(4,true)
+            assert(c==mode and d==true)
+        end
+    """)
+    guard=entry.read_bytes()
+    entry.write_bytes(guard+b' ')
+    run(restore=True,fail=True)
+    assert entry.read_bytes()==guard+b' '
+    entry.write_bytes(guard)
     game.write_bytes(patched+b' ')
     run(restore=True,fail=True)
     assert game.read_bytes()==patched+b' '
     game.write_bytes(patched)
     run(restore=True)
     assert game.read_bytes()==data and lua.read_bytes()==original
+    assert not entry.exists()
+    header=b"function CoopTreasure.GetRoomTypeData(room_type)"
+    old=(b"\r\n\tlocal silver = CoopTreasure.RoomTypes.SilverRoom"
+         b"\r\n\tif silver and room_type == silver.Type and silver.Function() then return 'SilverRoom', silver end")
+    lua.with_suffix(".lua.isaaccoop.orig").write_bytes(original)
+    lua.write_bytes(original.replace(header,header+old))
+    run()
+    assert lua.read_bytes()==original and entry.is_file()
+    run(restore=True)
+    assert not entry.exists()
     lua.unlink()
     shutil.rmtree(root / 'mods')
     game.write_bytes(b'unsupported')
