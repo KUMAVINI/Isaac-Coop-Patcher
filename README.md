@@ -1,56 +1,66 @@
 # <img src="assets/icon.svg" width="36" alt=""> Isaac Coop Patcher
 
-모드를 켜고 친구와 **탐욕 모드**를 플레이할 때 흰색 방에 들어가면 자꾸 멀티 연결이 끊겼습니다. 그 문제를 해결하고, 매번 모드를 끄지 않고도 함께 플레이할 수 있도록 이 패처를 만들었습니다.
+**English** · [한국어](README.ko.md)
 
-Steam판 **The Binding of Isaac: Repentance+**에서 온라인 협동 모드 사용을 허용합니다. Co-op Enhanced가 설치되어 있으면 탐욕 모드의 흰색 방 판정도 함께 수정합니다.
+I built this patcher because a friend and I kept getting disconnected whenever we entered the **Silver Room in Greed Mode** with mods enabled. We wanted to keep playing together without turning off our mods.
 
-**Windows 10/11 x64** · [다운로드](https://github.com/KUMAVINI/Isaac-Coop-Patcher/releases) · [문제 신고](https://github.com/KUMAVINI/Isaac-Coop-Patcher/issues)
+Isaac Coop Patcher lets you use mods in online co-op on the Steam version of **The Binding of Isaac: Repentance+**. If you have Co-op Enhanced installed, it also changes how the mod identifies the Silver Room.
 
-<img src="assets/preview.png" width="650" alt="Isaac Coop에서 게임 설치 경로와 전체 패치 상태를 확인하는 화면">
+**Windows 10/11 x64** · [Releases](https://github.com/KUMAVINI/Isaac-Coop-Patcher/releases) · [Report an issue](https://github.com/KUMAVINI/Isaac-Coop-Patcher/issues)
+
+<img src="assets/preview.png" width="650" alt="Isaac Coop showing the detected game path, patch status, and restore and patch buttons">
 
 > [!IMPORTANT]
-> 친구 전용 로비에서 사용하세요. 패치 적용과 복원은 임시 복사본으로 테스트했습니다. 실제 두 PC에서 흰색 방 연결 끊김이 해결되는지는 아직 검증 중입니다.
+> Use this patcher in friends-only lobbies. Patching and restoring have been tested on temporary copies. We have yet to confirm whether the Silver Room change prevents disconnects in a live two-PC session.
 
-## 두 PC에서 각각 실행하기
+## Getting started
 
-1. 세이브를 백업하고 게임을 종료합니다. 게임 빌드와 활성화한 모드, 모드 버전, 설정을 맞춥니다. 특히 Co-op Enhanced의 Silver Room과 Treasure Room 배정 설정을 확인하세요. 첫 테스트는 양쪽 모두 Silver Room을 Disabled로 권장합니다.
-2. GitHub Releases에서 **IsaacCoop-win64.exe** 하나만 내려받아 실행하세요. 소스 코드와 별도 아이콘 파일은 필요 없습니다. Steam 라이브러리를 자동 검색합니다. 경로가 비어 있거나 다른 설치본을 쓰려면 **찾아보기**로 isaac-ng.exe를 선택하세요.
-3. **전체 패치**를 누릅니다. 기존 온라인 모드 패치가 감지되면 그대로 둡니다. Co-op Enhanced가 있으면 흰색 방 수정도 적용합니다. 모드를 설치하거나 활성화하지는 않습니다.
-4. 두 PC에서 전체 패치 상태가 **적용 완료**로 표시되면 친구 전용 로비에서 새 게임을 시작합니다. 설치된 항목만 검사하므로 Co-op Enhanced가 없어도 적용 완료로 표시됩니다.
+Follow these steps on **both PCs**. The app uses Korean labels.
 
-## 흰색 방에서 왜 연결이 끊겼나요?
+1. Back up your saves and close the game. Match your game builds, enabled mods, mod versions, and settings. In Co-op Enhanced, check the Silver Room and Treasure Room assignments. For the first test, set Silver Room to **Disabled** on both PCs.
+2. Download **IsaacCoop-win64.exe** from [Releases](https://github.com/KUMAVINI/Isaac-Coop-Patcher/releases) and run it. The app searches your Steam libraries automatically. Use **찾아보기** (Browse) to select `isaac-ng.exe` if needed.
+3. Click **전체 패치** (Apply patch). The patcher preserves an existing online mod patch and applies the Silver Room change if it finds Co-op Enhanced. It does not install or enable mods.
+4. When both PCs show **적용 완료** (Applied), start a new run in a friends-only lobby. This status covers installed components only. Co-op Enhanced is optional.
 
-연결이 끊긴 시점의 로그를 확인해 보니 한쪽에만 아이템 두 개와 몬스터 두 마리가 생성되어 있었습니다. 두 PC가 같은 방을 다르게 처리한 원인으로 보물방 판정 순서를 의심했습니다.
+## Why the Silver Room matters
 
-Co-op Enhanced는 일반 보물방과 탐욕 모드의 흰색 방에 같은 방 타입을 사용합니다. Lua의 `pairs` 순서에 따라 일반 보물방 설정이 먼저 선택될 수 있습니다. 이 도구는 모드 자체의 `SilverRoom` 조건을 먼저 확인합니다. 아이템 수를 강제하지 않으며 기존 설정을 유지합니다. 이 변경은 오프라인에서도 적용됩니다.
+At the moment of the disconnect, the log showed two extra items and two extra enemies on just one PC. That pointed to a possible difference in how the two PCs classified the room.
 
-### 연결이 다시 끊긴다면
+Co-op Enhanced uses the same room type for ordinary Treasure Rooms and Greed Mode’s Silver Room. Depending on Lua’s `pairs` iteration order, the generic Treasure Room rule can match first. The patch checks the mod’s own `SilverRoom` condition first. It keeps your item settings intact and also affects offline play.
 
-- 탐욕 모드에서 흰색 방에 들어가 양쪽의 아이템 수와 종류를 비교하세요. 하나를 집고 나갔다가 다시 들어가 연결이 유지되는지 확인하세요.
-- 다음 층과 Greedier 모드에서도 반복하고, 일반 모드의 황금 보물방이 기존 설정대로 동작하는지 확인하세요. 호스트를 바꿔 한 번 더 확인하면 좋습니다.
-- 연결이 끊기면 게임을 다시 실행하기 전에 두 PC에서 문서/My Games/Binding of Isaac Repentance+/log.txt를 따로 보관하세요. 공개 이슈에는 사용자명, 경로, Steam ID 등을 지우고 방 진입 전후의 Room, Desync detected, Desyncd Entities 줄과 모드 설정만 공유하세요.
+### If you still get disconnected
 
-## 지원 범위와 복원
+- Compare the items on both PCs when you enter the Silver Room. Pick one up, leave, and re-enter.
+- Try the next floor, Greedier Mode, and a regular Treasure Room in a normal run. If possible, swap hosts and repeat.
+- Before restarting the game, save a copy of `Documents/My Games/Binding of Isaac Repentance+/log.txt` on each PC. In a public issue, share the relevant `Room`, `Desync detected`, and `Desyncd Entities` lines and your mod settings. Remove names, personal paths, and Steam IDs first.
 
-Windows 10/11 x64용 PySide6 앱입니다. Python과 Qt, 아이콘, 패치 도구가 EXE에 포함됩니다. 실행 중에는 임시 폴더에 구성 요소를 풀고 Windows의 .NET Framework 4.x를 사용합니다. 서명되지 않은 시험판입니다. 현재 확인한 9,581,064바이트 게임 빌드의 PE 헤더 일부와 패치 지점 전후 코드를 검사합니다. Co-op Enhanced는 mods/coop_enhanced_3711103859/CoopEnhanced/CoopTreasure/main.lua의 지원 버전만 수정합니다. 다른 빌드나 모드 업데이트는 지원 확인이 필요합니다.
+## Compatibility and recovery
 
-**백업 복원**을 선택하면 이 도구가 만든 .isaaccoop.orig 백업으로 복원합니다. 기존 패처 변경 사항은 유지됩니다. 변경은 파일별로 처리하므로 쓰기 오류가 나면 결과를 확인하고 복원을 실행하세요. 업데이트 전에 복원하는 편이 좋습니다. 업데이트로 백업과 현재 파일이 맞지 않으면 중단합니다. 이때 오래된 백업을 게임 폴더 밖에 보관하고 Steam 무결성 검사와 창작마당 모드 재설치로 원본을 확인하세요.
+The unsigned Windows preview bundles Python, Qt, the icon, and the patching tool in one executable. It extracts components to a temporary folder at launch and uses Windows .NET Framework 4.x.
 
-## 개발 및 검증
+The patcher checks the file size, parts of the PE header, and the code around the patch site for the supported 9,581,064-byte game build. It only modifies a recognized version of `mods/coop_enhanced_3711103859/CoopEnhanced/CoopTreasure/main.lua`. Game or mod updates may require a new patcher build.
 
-Windows에서 Python 3.13과 .NET Framework 4.x를 사용해 빌드합니다. GitHub Releases에는 빌드 결과물 중 `release/IsaacCoop-win64.exe` 하나만 첨부합니다. 테스트에는 지원 버전의 Co-op Enhanced 원본 또는 이 도구의 백업이 있는 게임 폴더를 지정하세요.
+Click **백업 복원** (Restore backup) to restore files from the patcher's `.isaaccoop.orig` backups. Earlier changes made by other tools remain in place. The patcher writes files individually, so check the status and restore after a write error.
 
-    py -3.13 -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements-dev.txt
-    .\build.cmd
-    .venv\Scripts\python test.py "D:\SteamLibrary\steamapps\common\The Binding of Isaac Rebirth"
+Restore before updating when possible. If a backup no longer matches the current installation, the patcher stops. Keep the old backup outside the game folder, verify the game files in Steam, and reinstall the affected Workshop mod if needed.
 
-테스트는 임시 복사본으로 실행합니다. 기존 패치가 있는 로컬 게임과 온라인 진입 분기를 원래 값으로 돌린 테스트 파일을 사용했습니다. 순정 Steam 설치, 별도 PC와 실제 온라인 두 명 플레이는 아직 검증하지 않았습니다.
+## Build and test
 
-## 참고 자료
+Use Python 3.13 and .NET Framework 4.x on Windows. The test requires a supported copy of Co-op Enhanced or a backup created by this patcher. Replace the example path with your game directory.
 
-온라인 진입 조건은 [xADDBx/Isaac-Online-Modded](https://github.com/xADDBx/Isaac-Online-Modded)를 참고했습니다. 독립적으로 작성한 비공식 도구이며 게임, 창작마당 모드 및 원본 백업을 배포하지 않습니다.
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\build.cmd
+.venv\Scripts\python test.py "D:\SteamLibrary\steamapps\common\The Binding of Isaac Rebirth"
+```
 
-## 기여자
+The release artifact is `release/IsaacCoop-win64.exe`. Tests use temporary copies of an already patched game and a fixture with the original online checks restored. A clean Steam installation and live multiplayer on separate PCs still need testing.
 
-[@KUMAVINI](https://github.com/KUMAVINI)
+## Reference
+
+[xADDBx/Isaac-Online-Modded](https://github.com/xADDBx/Isaac-Online-Modded) informed the online mod check. This unofficial project does not distribute game files, Workshop mods, or backups.
+
+## License
+
+[MIT License](LICENSE)
